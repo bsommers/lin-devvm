@@ -25,3 +25,5 @@
 {"t":"2026-11-24T13:37:40.162Z","agent":"provision","state":"created","msg":"lin-omarchy-ai"}
 {"t":"2026-11-24T13:37:40.283Z","agent":"provision","state":"created","msg":"lin-rocky-ai"}
 {"t":"2026-11-24T13:37:40.923Z","agent":"provision","state":"created","msg":"lin-kubuntu-ai"}
+{"t":"2026-11-26T02:47:04.502Z","agent":"provision","state":"start","msg":"lin-ubuntu-dev (ubuntu/dev)"}
+{"t":"2026-11-26T02:47:07.520Z","agent":"provision","state":"created","msg":"lin-ubuntu-dev"}

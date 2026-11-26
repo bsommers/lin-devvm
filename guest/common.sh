@@ -18,6 +18,10 @@ devvm_fail() {
 }
 devvm_finish() {
   trap - ERR
+  # Desktop guests need a local password for the graphical login (SSH stays key-only; ssh_pwauth is false).
+  if [ "${DEVVM_DESKTOP:-0}" = 1 ] && [ -n "${DEVVM_WEB_PASS:-}" ]; then
+    echo "$DEVVM_ADMIN_USER:$DEVVM_WEB_PASS" | chpasswd && echo "[devvm] console login password for $DEVVM_ADMIN_USER set (WEB_PASS)"
+  fi
   touch /var/lib/devvm-ready
   _devvm_state DONE
   echo "[devvm] provisioning complete"

@@ -44,6 +44,8 @@ case "${1:-status}" in
            hv_kill 2>/dev/null || true; qemu-img snapshot -c "${2:-checkpoint}" "$VM_DIR/disk.qcow2"; echo "checkpoint '${2:-checkpoint}' saved (VM is stopped; ./vm.sh start)" ;;
   rollback) hv_kill 2>/dev/null || true; qemu-img snapshot -a "${2:-checkpoint}" "$VM_DIR/disk.qcow2"; echo "rolled back to '${2:-checkpoint}' (./vm.sh start)" ;;
   reset)   # worst case: rebuild the system disk from the cloud image, keep /work (data disk)
+           echo "WARNING: reset rebuilds the system disk: everything outside /work (including /home) is lost." >&2
+           if [[ "${YES:-0}" != 1 ]]; then read -rp "Continue resetting $VM_NAME? [y/N] " a; [[ $a == y ]] || exit 1; fi
            exec "$HERE/provision.sh" --reset ;;
   list)    V list --all | grep -E 'Name|lin-' || true ;;
   destroy) read -rp "Delete VM $VM_NAME and $VM_DIR (including /work data)? [y/N] " a; [[ $a == y ]] || exit 1

@@ -35,7 +35,7 @@ Use the same `GUEST/ROLE/VM_NAME` env for `vm.sh` as for `provision.sh` (VM name
 `config.env` defaults · `provision.sh`/`vm.sh` · `lib/` (libvirt, cloud-init seed, image cache with sha256/sha512 verification) · `guest/common.sh` (in-guest helpers, state file `/var/lib/devvm-state`) · `guests/<name>/guest.env` (+`setup.sh`) · `roles/{dev,ai,web}.sh` · `tools/` + `.tracker/` (local progress page) · `tests/`.
 
 ## Validation status (live boots, `ROLE=ai WEB=1`)
-ubuntu, kubuntu (KDE installed), debian, fedora (SELinux enforcing), arch, rocky, opensuse: reach DONE with SSH, agent/dev isolation, /work disk and loopback-only web IDE. omarchy: provisions as Arch but its own installer refuses cloud images. `ROLE=dev`, checkpoint/rollback and multi-VM coexistence are still untested.
+ubuntu, kubuntu (KDE installed), debian, fedora (SELinux enforcing), arch, rocky, opensuse: reach DONE with SSH, agent/dev isolation, /work disk and loopback-only web IDE. omarchy: provisions as Arch but its own installer refuses cloud images. `ROLE=dev` (ubuntu: dev user with sudo, no agent user, toolchains) and checkpoint/rollback (file written after the checkpoint is gone after rollback) are live-validated. Multi-VM coexistence was only exercised informally (5 guests concurrently).
 
 ## Documentation
 | Doc | Contents |
