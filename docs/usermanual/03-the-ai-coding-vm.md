@@ -15,7 +15,7 @@
 - [Optional systemd hardening unit](#optional-systemd-hardening-unit)
 - [Pitfalls](#pitfalls)
 
-Status: verified live only on `GUEST=ubuntu ROLE=ai WEB=1` (provision, user isolation, `reset` keeping `/work`). Other guests use the same scripts per distro family but are unbooted.
+Status: live-validated across `ubuntu`, `kubuntu`, `debian`, `fedora`, `arch`, `rocky`, and `opensuse` (`ROLE=ai WEB=1` provision, user isolation, `/work`, loopback-only web IDE), `reset` keeping `/work`, `devvm-agent-run` (`systemd-run --user --scope` and fallback), and `/etc/devvm/devvm-agent@.service.example` (`tests/live-agent.sh`). `omarchy` reaches `DONE` as Arch base (`install.sh` blocked on cloud images).
 
 ## Design in one paragraph
 
@@ -133,7 +133,7 @@ Keep `WEB`, `ROLE`, `GUEST`, `VM_NAME` the same on reset, or you will rebuild a 
 
 ## Optional systemd hardening unit
 
-`/etc/devvm/devvm-agent@.service.example` is a template, **not enabled**: a unit that starts a tmux session as `%i` with `MemoryMax=8G`, `CPUQuota=400%`, `TasksMax=2048`, `ProtectSystem=strict`, `ReadWritePaths=/work/%i /home/%i`, `InaccessiblePaths=` the dev home, `PrivateTmp`, `NoNewPrivileges`. To use it, copy it to `/etc/systemd/system/devvm-agent@.service` and `sudo systemctl enable --now devvm-agent@agent`. It is untested; the `WorkingDirectory=/work/%i` assumes the unit instance name equals the workspace directory name (`agent`).
+`/etc/devvm/devvm-agent@.service.example` is a template, **not enabled**: a unit that starts a tmux session as `%i` with `MemoryMax=8G`, `CPUQuota=400%`, `TasksMax=2048`, `ProtectSystem=strict`, `ReadWritePaths=/work/%i /home/%i`, `InaccessiblePaths=` the dev home, `PrivateTmp`, `NoNewPrivileges`. To use it, copy it to `/etc/systemd/system/devvm-agent@.service` and `sudo systemctl enable --now devvm-agent@agent`. It is live-validated on `ubuntu` via `tests/live-agent.sh`; the `WorkingDirectory=/work/%i` assumes the unit instance name equals the workspace directory name (`agent`), and `PrivateTmp=true` isolates the service's tmux socket from outside `/tmp` unless a shared socket path (`-S`) is specified.
 
 ## Pitfalls
 

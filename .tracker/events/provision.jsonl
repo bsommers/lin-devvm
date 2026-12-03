@@ -33,3 +33,7 @@
 {"t":"2026-12-03T00:57:30.572Z","agent":"provision","state":"start","msg":"lin-multi-b (debian/ai)"}
 {"t":"2026-12-03T00:57:32.175Z","agent":"provision","state":"created","msg":"lin-multi-b"}
 {"t":"2026-12-03T00:57:32.284Z","agent":"provision","state":"created","msg":"lin-multi-a"}
+{"t":"2026-12-03T05:57:16.642Z","agent":"provision","state":"start","msg":"lin-agent-test (ubuntu/ai)"}
+{"t":"2026-12-03T05:57:18.999Z","agent":"provision","state":"created","msg":"lin-agent-test"}
+{"t":"2026-12-03T05:58:57.323Z","agent":"provision","state":"start","msg":"lin-agent-test (ubuntu/ai)"}
+{"t":"2026-12-03T05:58:58.560Z","agent":"provision","state":"created","msg":"lin-agent-test"}
