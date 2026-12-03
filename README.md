@@ -35,7 +35,7 @@ Use the same `GUEST/ROLE/VM_NAME` env for `vm.sh` as for `provision.sh` (VM name
 `config.env` defaults · `provision.sh`/`vm.sh` · `lib/` (libvirt, cloud-init seed, image cache with sha256/sha512 verification) · `guest/common.sh` (in-guest helpers, state file `/var/lib/devvm-state`) · `guests/<name>/guest.env` (+`setup.sh`) · `roles/{dev,ai,web}.sh` · `tools/` + `.tracker/` (local progress page) · `tests/`.
 
 ## Validation status (live boots, `ROLE=ai WEB=1`)
-ubuntu, kubuntu (KDE installed), debian, fedora (SELinux enforcing), arch, rocky, opensuse: reach DONE with SSH, agent/dev isolation, /work disk and loopback-only web IDE. omarchy: provisions as Arch but its own installer refuses cloud images. `ROLE=dev` (ubuntu: dev user with sudo, no agent user, toolchains) and checkpoint/rollback (file written after the checkpoint is gone after rollback) are live-validated. Multi-VM coexistence was only exercised informally (5 guests concurrently).
+ubuntu, kubuntu (KDE installed), debian, fedora (SELinux enforcing), arch, rocky, opensuse: reach DONE with SSH, agent/dev isolation, /work disk and loopback-only web IDE. omarchy: provisions as Arch but its own installer refuses cloud images. `ROLE=dev` (ubuntu: dev user with sudo, no agent user, toolchains) and checkpoint/rollback (file written after the checkpoint is gone after rollback) are live-validated. Multi-VM coexistence is verified both offline (`tests/multivm.sh`) and live (`tests/live-multivm.sh`: concurrent `ubuntu/dev` + `debian/ai` with simultaneous SSH, `push`/`pull`, and `vm.sh web` tunnels).
 
 ## Documentation
 | Doc | Contents |
@@ -53,4 +53,4 @@ ubuntu, kubuntu (KDE installed), debian, fedora (SELinux enforcing), arch, rocky
 ## Security notes
 Lab use. The default web password is public in this repo; override `WEB_PASS`. Nothing listens beyond `127.0.0.1` on the host; SSH is key-only (key `~/.ssh/id_lindevvm`). Omarchy/KDE guests are slow without 3D acceleration.
 ## Tests
-`tests/run.sh` (syntax, shellcheck, guest contract, script composition, tracker). Live-validated: Ubuntu 24.04 `ROLE=ai WEB=1` provision, user isolation, web login over tunnel, `reset` preserving `/work`.
+`tests/run.sh` (syntax, shellcheck, guest contract, script composition + `OMARCHY_*` env forwarding, offline multi-VM collision check `tests/multivm.sh`, tracker). Opt-in live KVM test: `tests/live-multivm.sh`. Live-validated: 7/8 guests `ROLE=ai WEB=1`, `ROLE=dev`, `checkpoint`/`rollback`, `reset` preserving `/work`, and concurrent multi-VM coexistence.

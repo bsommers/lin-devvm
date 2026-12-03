@@ -30,6 +30,9 @@ STAGE="$(mktemp -d)"; trap 'rm -rf "$STAGE"' EXIT
   for v in GUEST GUEST_FAMILY ROLE WEB ADMIN_USER AGENT_USER WEB_PASS WEB_PORT_GUEST DESKTOP DESKTOP_ENV DATA_DISK_GB VM_NAME; do
     printf 'export DEVVM_%s=%q\n' "$v" "${!v:-}"
   done
+  for v in OMARCHY_REF OMARCHY_REPO OMARCHY_USER_NAME OMARCHY_USER_EMAIL; do
+    [[ -n "${!v:-}" ]] && printf 'export %s=%q\n' "$v" "${!v}"
+  done
   cat "$HERE/guest/common.sh"
   [[ -r "$HERE/guests/$GUEST/setup.sh" ]] && cat "$HERE/guests/$GUEST/setup.sh"
   cat "$HERE/roles/$ROLE.sh"

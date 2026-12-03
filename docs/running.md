@@ -64,7 +64,7 @@ Use the **same** values for `provision.sh` and `vm.sh`.
 | `WAIT_TIMEOUT` | `3600` | Seconds `vm.sh wait` polls. |
 | `FEDORA_REL`, `FEDORA_BUILD` | `45`, `1.4` | Fedora release and compose id (change together). |
 | `ROCKY_REL` | `10` | Rocky major version. |
-| `OMARCHY_REF`, `OMARCHY_REPO`, `OMARCHY_USER_NAME`, `OMARCHY_USER_EMAIL` | `master`, upstream repo, admin user, `<admin>@localhost` | Read by `guests/omarchy/setup.sh` **inside the guest**; they are not in the exported `DEVVM_*` header, so host-side overrides currently have no effect. |
+| `OMARCHY_REF`, `OMARCHY_REPO`, `OMARCHY_USER_NAME`, `OMARCHY_USER_EMAIL` | `master`, upstream repo, admin user, `<admin>@localhost` | Forwarded by `provision.sh` into the guest script when set on the host, and read by `guests/omarchy/setup.sh`. |
 | `TRACKER_PORT`, `TRACKER_HOST` | `4790`, `127.0.0.1` | Tracker server bind (also read by `track.sh`). |
 | `TRACKER_ROOT` | repo root | Tracker data root (used by `server.mjs`). |
 
@@ -157,17 +157,16 @@ the server pid/log/url are `.tracker/server.pid`, `server.log`, `server.url`. Do
 
 | `GUEST` | Image | Family | Disk GB | Desktop | Checksum source | Status / caveats |
 |---|---|---|---|---|---|---|
-| `ubuntu` | Ubuntu 24.04 noble cloudimg (`current`) | debian | 20 | no | `SHA256SUMS` | **Only live-validated guest** (`ROLE=ai WEB=1`: provision, user isolation, web login over tunnel, reset keeps `/work`). |
-| `kubuntu` | same noble image + `kubuntu-desktop`, SDDM | debian | 40 | yes (KDE) | `SHA256SUMS` | Untested. ~1.5 GB of packages; RAM forced to `VM_RAM_MB_DESKTOP`. No user password is set, so graphical login is unresolved. |
-| `debian` | Debian 13 genericcloud (`latest`) | debian | 20 | no | `SHA512SUMS` (128-hex) | Untested. `lib/images.sh` verifies sha512 when the expected hash is 128 hex; the NOTE in `guests/debian/guest.env` claiming it is SHA256-only is stale. Fallback: `IMAGE_SUMS=sha256:<hex>`. |
-| `fedora` | Fedora 45 Cloud Base Generic `1.4` | rhel | 20 | no | `Fedora-Cloud-45-1.4-x86_64-CHECKSUM` | Untested. Pinned by `FEDORA_REL`/`FEDORA_BUILD`; clearsigned file is parsed but the PGP signature is not verified. |
-| `arch` | Arch cloudimg (`latest`, rolling) | arch | 20 | no | `.SHA256` | Untested. Rolling: see refresh below. First provision does a full `-Syu`. |
-| `omarchy` | Arch cloudimg + upstream Omarchy `install.sh` | arch | 40 | yes (Hyprland) | `.SHA256` | **Best effort, not officially supported**: Omarchy targets its ISO installer (limine/LUKS/snapper); script may prompt, drift or reboot. Failure of `install.sh` is a warning, not fatal. Needs GPU acceleration; virtio-gpu is slow. 20-40 min. Live-tested: the Arch base provisions to DONE, but Omarchy's preflight guard (limine + btrfs root) aborts `install.sh` on cloud images, so no Hyprland desktop. Use the Omarchy ISO for the real thing. |
-| `opensuse` | Tumbleweed Minimal-VM cloud | suse | 20 | no | `<image>.sha256` | Untested. Rolling: see refresh below. |
-| `rocky` | Rocky 10 GenericCloud Base (`latest`) | rhel | 20 | no | `<image>.CHECKSUM` (BSD style) | Untested. |
+| `ubuntu` | Ubuntu 24.04 noble cloudimg (`current`) | debian | 20 | no | `SHA256SUMS` | Live-validated (`ROLE=ai WEB=1`, `ROLE=dev`, `checkpoint`/`rollback`, `reset` keeping `/work`, multi-VM coexistence). |
+| `kubuntu` | same noble image + `kubuntu-desktop`, SDDM | debian | 40 | yes (KDE) | `SHA256SUMS` | Live-validated (`ROLE=ai WEB=1`): KDE + SDDM greeter after first reboot; console password (`WEB_PASS`) set in `devvm_finish` and verified (`passwd -S = P`). ~1.5 GB of packages; RAM forced to `VM_RAM_MB_DESKTOP`. |
+| `debian` | Debian 13 genericcloud (`latest`) | debian | 20 | no | `SHA512SUMS` (128-hex) | Live-validated (`ROLE=ai WEB=1`, sha512 verification path, and live multi-VM coexistence). Note: `lib/images.sh` supports 128-hex sha512 directly; fallback `IMAGE_SUMS=sha256:<hex>`. |
+| `fedora` | Fedora 45 Cloud Base Generic `1.4` | rhel | 20 | no | `Fedora-Cloud-45-1.4-x86_64-CHECKSUM` | Live-validated (`ROLE=ai WEB=1`, SELinux enforcing with `bin_t` relabel for code-server node). Pinned by `FEDORA_REL`/`FEDORA_BUILD`; clearsigned file is parsed but the PGP signature is not verified. |
+| `arch` | Arch cloudimg (`latest`, rolling) | arch | 20 | no | `.SHA256` | Live-validated (`ROLE=ai WEB=1`, secure-boot off). Rolling: see refresh below. First provision does a full `-Syu`. |
+| `omarchy` | Arch cloudimg + upstream Omarchy `install.sh` | arch | 40 | yes (Hyprland) | `.SHA256` | **Partial / best effort**: Arch base, SSH, tools, and web IDE reach `DONE`, but Omarchy's preflight guard (limine + btrfs root) aborts `install.sh` on cloud images, so no Hyprland desktop. Use the Omarchy ISO for the real thing. |
+| `opensuse` | Tumbleweed Minimal-VM cloud | suse | 20 | no | `<image>.sha256` | Live-validated (`ROLE=ai WEB=1`). Rolling: see refresh below. |
+| `rocky` | Rocky 10 GenericCloud Base (`latest`) | rhel | 20 | no | `<image>.CHECKSUM` (BSD style) | Live-validated (`ROLE=ai WEB=1`, `q35` machine, SELinux `bin_t` relabel, best-effort EPEL). |
 
-`dev`/`ai` role package lists exist for all four families; they are exercised offline only (syntax and
-composition tests), except Ubuntu.
+`dev`/`ai` role package lists for all four families are covered by offline syntax/composition tests and live `ROLE=ai WEB=1` runs across every guest.
 
 ## Image checksums and refresh
 
@@ -202,8 +201,5 @@ matches the fresh checksum, the first provision after that fails and removes the
 
 ## Validation status
 
-Offline (`tests/run.sh`, also CI): syntax and shellcheck, guest contract, composition of every
-role/web combination for one guest, tracker smoke test. Live: only **Ubuntu 24.04 `ROLE=ai WEB=1`**.
-Everything else in this repository is unverified on real hardware, notably: guests other than ubuntu,
-`checkpoint`/`rollback`, `ROLE=dev` on a live VM, `devvm-agent@.service.example`, the `systemd-run`
-fallback path, multi-VM coexistence, and the Debian sha512 path.
+Offline (`tests/run.sh`, also CI): syntax and shellcheck, guest contract, script composition (including `OMARCHY_*` env forwarding), offline multi-VM slot/port/MAC collision check (`tests/multivm.sh`), and tracker smoke test.
+Live (`/dev/kvm`): 7/8 guests (`ubuntu`, `kubuntu`, `debian`, `fedora`, `arch`, `rocky`, `opensuse`) reach `DONE` on `ROLE=ai WEB=1` with SSH, `dev`/`agent` isolation, `/work` disk, and loopback-only web IDE (`omarchy` reaches `DONE` as Arch base; `install.sh` aborts on its `limine` + `btrfs` guard). Also live-validated: `ROLE=dev` (`ubuntu`), `checkpoint`/`rollback`, `reset` preserving `/work`, Kubuntu console password + SDDM, Debian sha512 verification, and `tests/live-multivm.sh` (concurrent `ubuntu/dev` + `debian/ai` provisioning, isolation, `push`/`pull`, and simultaneous `vm.sh web` tunnels). Remaining untested: `devvm-agent@.service.example` and the `systemd-run` fallback path.
