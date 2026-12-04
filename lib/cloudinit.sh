@@ -51,7 +51,8 @@ ci_make_seed() {
   command -v xorriso >/dev/null 2>&1 || { echo "xorriso not found" >&2; return 1; }
   stage="$(mktemp -d)" || return 1
   cp "$dir/user-data" "$dir/meta-data" "$stage/" && rm -f "$out" \
-    && xorriso -as mkisofs -quiet -J -r -V cidata -o "$out" "$stage" >&2
+    && xorriso -as mkisofs -quiet -J -r -V cidata -o "$out" "$stage" >&2 \
+    && chmod 600 "$out"
   rc=$?
   rm -rf "$stage"
   return $rc

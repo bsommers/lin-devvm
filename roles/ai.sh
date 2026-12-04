@@ -20,7 +20,7 @@ have gh || devvm_warn "gh not available from distro repos; install it manually i
 devvm_step "ai: users and home isolation"
 id "$G" >/dev/null 2>&1 || useradd -m -s /bin/bash "$G"
 gh_="$(getent passwd "$G" | cut -d: -f6)"; ah_="$(getent passwd "$A" | cut -d: -f6)"
-for u in "$A" "$G"; do gpasswd -d "$u" sudo >/dev/null 2>&1 || true; done
+gpasswd -d "$G" sudo >/dev/null 2>&1 || true
 gpasswd -d "$G" wheel >/dev/null 2>&1 || true
 rm -f "/etc/sudoers.d/$G" 2>/dev/null || true
 chmod 750 "$ah_" "$gh_"
@@ -42,9 +42,10 @@ as_agent() { sudo -u "$G" -H bash -c "$*"; }
 arch_="$(uname -m)"; case "$arch_" in x86_64) narch=x64 ;; aarch64) narch=arm64 ;; *) narch="" ;; esac
 if [[ -n "$narch" ]]; then
   nbase="https://nodejs.org/dist/latest-v22.x"
-  nfile="$(curl -fsSL "$nbase/SHASUMS256.txt" 2>/dev/null | awk -v a="linux-$narch.tar.xz" '$2 ~ a"$" {print $2; exit}')"
-  if [[ -n "$nfile" ]]; then
-    as_agent "mkdir -p ~/.local/node ~/.npm-global && curl -fsSL '$nbase/$nfile' | tar -xJ --strip-components=1 -C ~/.local/node" \
+  nsha=""; nfile=""
+  read -r nsha nfile < <(curl -fsSL "$nbase/SHASUMS256.txt" 2>/dev/null | awk -v a="linux-$narch.tar.xz" '$2 ~ a"$" {print $1, $2; exit}') || true
+  if [[ "$nsha" =~ ^[0-9a-fA-F]{64}$ && "$nfile" =~ ^[A-Za-z0-9._-]+$ ]]; then
+    as_agent "t=\$(mktemp -d) && trap 'rm -rf \"\$t\"' EXIT && mkdir -p ~/.local/node ~/.npm-global && curl -fsSL '$nbase/$nfile' -o \"\$t/$nfile\" && echo '${nsha,,}  '\"\$t/$nfile\" | sha256sum -c - >/dev/null && tar -xJf \"\$t/$nfile\" --strip-components=1 -C ~/.local/node" \
       || devvm_warn "node tarball install failed"
   else
     devvm_warn "could not resolve node LTS tarball"
@@ -138,4 +139,4 @@ it rebuilds the system disk and keeps /work (and everything in /work/agent, /wor
 Provisioning log: /var/log/devvm-provision.log, state: /var/lib/devvm-state
 README
 chmod 644 /etc/devvm/README
-unset A G gh_ ah_ arch_ narch nbase nfile
+unset A G gh_ ah_ arch_ narch nbase nfile nsha

@@ -9,5 +9,9 @@ for _ in $(seq 50); do curl -fs "http://127.0.0.1:$PORT/api/state" >/dev/null 2>
 code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/"); [[ $code == 200 ]] || { echo "FAIL index $code"; exit 1; }
 curl -s "http://127.0.0.1:$PORT/api/state" | node -e '
 const s=JSON.parse(require("fs").readFileSync(0,"utf8"));
-for(const k of ["plan","agents","guests","vms","git","tests"]) if(!(k in s)) {console.error("FAIL missing key "+k);process.exit(1)}'
+for(const k of ["plan","agents","guests","vms","git","tests"]) if(!(k in s)) {console.error("FAIL missing key "+k);process.exit(1)}
+if(!Array.isArray(s.guests) || s.guests.length < 8 || !s.guests.every(g => g && g.verified === true)) {
+  console.error("FAIL guests verification check", JSON.stringify(s.guests)); process.exit(1);
+}'
+mcode=$(curl -s -X POST -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/api/state"); [[ $mcode == 405 ]] || { echo "FAIL POST status $mcode"; exit 1; }
 echo "PASS tracker"

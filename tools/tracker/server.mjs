@@ -48,7 +48,7 @@ function guests() {
     const txt = rd(join(dir, d.name, 'guest.env')) || '';
     const get = k => { const m = txt.match(new RegExp('^\\s*(?:export\\s+)?' + k + '=(.*)$', 'm')); return m ? m[1].replace(/\s+#.*$/, '').replace(/^["']|["']$/g, '').trim() : ''; };
     const dk = (get('DESKTOP') || get('GUEST_DESKTOP')).toLowerCase();
-    const sum = get('IMAGE_SHA256') || get('IMG_SHA256') || get('IMAGE_SHA512') || get('IMAGE_CHECKSUM') || get('IMAGE_SUM');
+    const sum = get('IMAGE_SHA256') || get('IMG_SHA256') || get('IMAGE_SHA512') || get('IMAGE_CHECKSUM') || get('IMAGE_SUM') || get('IMAGE_SUMS');
     const ver = get('IMAGE_VERIFIED') || get('VERIFIED');
     out.push({ id: d.name, label: get('LABEL') || get('GUEST_LABEL') || get('NAME') || d.name, family: get('FAMILY') || get('GUEST_FAMILY'),
       desktop: !!dk && !['0', 'no', 'none', 'false', ''].includes(dk),
@@ -71,25 +71,34 @@ async function state() {
     tests: rj(join(TRK, 'tests.json')) };
 }
 
-const clients = new Set(); let lastJson = '';
+const clients = new Set(); let lastJson = ''; let busy = false;
 setInterval(async () => {
-  if (!clients.size) return;
-  const j = JSON.stringify(await state()); const k = j.replace(/"now":"[^"]*"/, '');
-  if (k === lastJson) return; lastJson = k;
-  for (const c of clients) c.write('data: ' + j + '\n\n');
+  if (!clients.size || busy) return;
+  busy = true;
+  try {
+    const j = JSON.stringify(await state()); const k = j.replace(/"now":"[^"]*"/, '');
+    if (k === lastJson) return; lastJson = k;
+    for (const c of clients) {
+      try { c.write('data: ' + j + '\n\n'); } catch { clients.delete(c); }
+    }
+  } finally { busy = false; }
 }, 1500);
 
 http.createServer(async (req, res) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { allow: 'GET, HEAD', 'content-type': 'text/plain', 'x-content-type-options': 'nosniff' });
+    return res.end('method not allowed');
+  }
   const u = (req.url || '/').split('?')[0];
   if (u === '/' || u === '/index.html') {
     const h = rd(join(HERE, 'index.html'));
-    res.writeHead(h ? 200 : 404, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); return res.end(h || 'missing index.html');
+    res.writeHead(h ? 200 : 404, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }); return res.end(h || 'missing index.html');
   }
-  if (u === '/api/state') { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(JSON.stringify(await state())); }
+  if (u === '/api/state') { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }); return res.end(JSON.stringify(await state())); }
   if (u === '/api/stream') {
-    res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
+    res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive', 'x-content-type-options': 'nosniff' });
     res.write('data: ' + JSON.stringify(await state()) + '\n\n'); clients.add(res); req.on('close', () => clients.delete(res)); return;
   }
-  res.writeHead(404, { 'content-type': 'text/plain' }); res.end('not found');
+  res.writeHead(404, { 'content-type': 'text/plain', 'x-content-type-options': 'nosniff' }); res.end('not found');
 }).listen(PORT, HOST, () => console.log(`tracker http://${HOST}:${PORT}/ root=${ROOT}`));
 process.on('uncaughtException', e => console.error('uncaught', e && e.stack || e));

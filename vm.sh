@@ -48,7 +48,7 @@ case "${1:-status}" in
            if [[ "${YES:-0}" != 1 ]]; then read -rp "Continue resetting $VM_NAME? [y/N] " a; [[ $a == y ]] || exit 1; fi
            exec "$HERE/provision.sh" --reset ;;
   list)    V list --all | grep -E 'Name|lin-' || true ;;
-  destroy) read -rp "Delete VM $VM_NAME and $VM_DIR (including /work data)? [y/N] " a; [[ $a == y ]] || exit 1
+  destroy) if [[ "${YES:-0}" != 1 ]]; then read -rp "Delete VM $VM_NAME and $VM_DIR (including /work data)? [y/N] " a; [[ $a == y ]] || exit 1; fi
            hv_destroy; rm -rf "$VM_DIR" ;;
   *) sed -n 3p "$0"; exit 2 ;;
 esac

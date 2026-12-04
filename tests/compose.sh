@@ -2,8 +2,7 @@
 # Compose the guest provision script like provision.sh does and syntax-check it.
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 rc=0
-G="${GUEST:-ubuntu}"
-if [[ ! -r "$HERE/guests/$G/guest.env" ]]; then echo "SKIP: guests/$G/guest.env not present"; exit 0; fi
+req_guest="${GUEST:-}"
 
 compose_script() {
   local g="$1" role="$2" web="$3" out="$4"
@@ -29,15 +28,27 @@ compose_script() {
   )
 }
 
-for role in dev ai; do for web in 0 1; do
-  out="$(mktemp)"
-  if compose_script "$G" "$role" "$web" "$out"; then
-    echo "ok   $G role=$role web=$web"
-  else
-    echo "FAIL $G role=$role web=$web"; rc=1
-  fi
-  rm -f "$out"
-done; done
+if [[ -n "$req_guest" ]]; then
+  if [[ ! -r "$HERE/guests/$req_guest/guest.env" ]]; then echo "SKIP: guests/$req_guest/guest.env not present"; exit 0; fi
+  target_guests=("$req_guest")
+else
+  target_guests=()
+  for d in "$HERE"/guests/*/; do
+    [[ -d "$d" ]] && target_guests+=("$(basename "$d")")
+  done
+fi
+
+for G in "${target_guests[@]}"; do
+  for role in dev ai; do for web in 0 1; do
+    out="$(mktemp)"
+    if compose_script "$G" "$role" "$web" "$out"; then
+      echo "ok   $G role=$role web=$web"
+    else
+      echo "FAIL $G role=$role web=$web"; rc=1
+    fi
+    rm -f "$out"
+  done; done
+done
 
 # Verify OMARCHY_* env forwarding in both composed output and provision.sh.
 for v in OMARCHY_REF OMARCHY_REPO OMARCHY_USER_NAME OMARCHY_USER_EMAIL; do

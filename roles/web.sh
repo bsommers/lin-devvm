@@ -35,13 +35,14 @@ Restart=on-failure
 WantedBy=multi-user.target
 UNIT
   cs_config() { # <user> <port>
-    local u="$1" p="$2" h
+    local u="$1" p="$2" h sq="'" pass_yaml
+    pass_yaml="'${DEVVM_WEB_PASS//"$sq"/"$sq$sq"}'"
     h="$(getent passwd "$u" | cut -d: -f6)"
     install -d -m 700 -o "$u" -g "$u" "$h/.config" "$h/.config/code-server"
     cat > "$h/.config/code-server/config.yaml" <<CFG
 bind-addr: 127.0.0.1:$p
 auth: password
-password: $DEVVM_WEB_PASS
+password: $pass_yaml
 cert: false
 CFG
     chown "$u:$u" "$h/.config/code-server/config.yaml"; chmod 600 "$h/.config/code-server/config.yaml"
