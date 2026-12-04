@@ -188,11 +188,13 @@ domains and test results. Edit `.tracker/plan.json` (schema in `tools/tracker/RE
 ## Run the tests
 
 ```bash
-bash tests/run.sh          # all suites; writes .tracker/tests.json; exit 0 iff all pass
-bash tests/syntax.sh       # bash -n on every script, plus shellcheck if installed
+bash tests/run.sh          # all 6 suites; writes .tracker/tests.json; exit 0 iff all pass
+bash tests/syntax.sh       # bash -n + shellcheck on all scripts, plus node --check on tracker
 bash tests/guests.sh       # each guest.env defines the contract variables
-GUEST=fedora bash tests/compose.sh   # compose provision script for dev/ai x WEB 0/1 and bash -n it
-bash tests/tracker.sh      # starts the server on a random port, checks / and /api/state
+bash tests/compose.sh      # compose provision script for all guests (or GUEST=fedora) x dev/ai x WEB 0/1
+bash tests/unit.sh         # offline unit tests for config.env, lib/*, and YAML quoting
+bash tests/multivm.sh      # offline multi-VM slot/port/MAC collision checks
+bash tests/tracker.sh      # starts the server on a random port, checks /, /api/state, 405
 ```
 
 The same `tests/run.sh` runs in GitHub Actions (`.github/workflows/ci.yml`). These suites never boot a VM.

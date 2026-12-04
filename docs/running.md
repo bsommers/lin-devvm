@@ -112,7 +112,7 @@ prints the usage line and exits 2.
 | `rollback [name]` | Force off, `qemu-img snapshot -a <name>`. VM stays stopped; run `start`. |
 | `reset` | `exec ./provision.sh --reset`: rebuild the system disk, keep `/work`. |
 | `list` | `virsh list --all`, filtered to the header line and names containing `lin-`. |
-| `destroy` | Prompts `[y/N]`, then destroys/undefines and `rm -rf $VM_DIR` (data disk included). Anything but `y` exits 1. |
+| `destroy` | Prompts `[y/N]` (`YES=1` skips), then destroys/undefines and `rm -rf $VM_DIR` (data disk included). Anything but `y` exits 1. |
 
 ## tools/track.sh
 
@@ -201,5 +201,5 @@ matches the fresh checksum, the first provision after that fails and removes the
 
 ## Validation status
 
-Offline (`tests/run.sh`, also CI): syntax and shellcheck, guest contract, script composition (including `OMARCHY_*` env forwarding), offline multi-VM slot/port/MAC collision check (`tests/multivm.sh`), and tracker smoke test.
-Live (`/dev/kvm`): 7/8 guests (`ubuntu`, `kubuntu`, `debian`, `fedora`, `arch`, `rocky`, `opensuse`) reach `DONE` on `ROLE=ai WEB=1` with SSH, `dev`/`agent` isolation, `/work` disk, and loopback-only web IDE (`omarchy` reaches `DONE` as Arch base; `install.sh` aborts on its `limine` + `btrfs` guard — scope closed as partial/Arch-base-only). Also live-validated: `ROLE=dev` (`ubuntu`), `checkpoint`/`rollback`, `reset` preserving `/work`, Kubuntu console password + SDDM, Debian sha512 verification, `tests/live-multivm.sh` (concurrent `ubuntu/dev` + `debian/ai` provisioning, isolation, `push`/`pull`, and simultaneous `vm.sh web` tunnels, verified both locally and on `om1` Omarchy 4.5.0 / Arch host), and `tests/live-agent.sh` (`devvm-agent-run` `systemd-run --user --scope` + fallback paths, and `/etc/devvm/devvm-agent@.service.example` enable/start/hardening properties/disable).
+Offline (`tests/run.sh`, also CI): syntax + shellcheck + `node --check`, guest contract, script composition across all guests (including `OMARCHY_*` env forwarding), unit tests (`tests/unit.sh`), offline multi-VM slot/port/MAC collision check (`tests/multivm.sh`), and tracker smoke test.
+Live (`/dev/kvm`): 7/8 guests (`ubuntu`, `kubuntu`, `debian`, `fedora`, `arch`, `rocky`, `opensuse`) reach `DONE` on `ROLE=ai WEB=1` with SSH, `dev`/`agent` isolation, `/work` disk, and loopback-only web IDE (`omarchy` reaches `DONE` as Arch base; `install.sh` aborts on its `limine` + `btrfs` guard — scope closed as partial/Arch-base-only). Also live-validated: `ROLE=dev` (`ubuntu`), `checkpoint`/`rollback`, `reset` preserving `/work`, Kubuntu console password + SDDM, Debian sha512 verification, `tests/live-multivm.sh` (concurrent `ubuntu/dev` + `debian/ai` provisioning, isolation, `push`/`pull`, and simultaneous `vm.sh web` tunnels, verified both locally and on `om1` Omarchy 4.5.0 / Arch host), and `tests/live-agent.sh` (`devvm-agent-run` `systemd-run --user --scope` + fallback paths, and `/etc/devvm/devvm-agent@.service.example` enable/start/hardening properties/disable, verified both locally and on `om1`).

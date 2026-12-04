@@ -80,16 +80,18 @@ PASS tracker
 ALL SUITES PASSED
 ```
 
-`tests/run.sh` runs four suites in order, writes `.tracker/tests.json`, and exits 0 only if all pass.
+`tests/run.sh` runs six suites in order, writes `.tracker/tests.json`, and exits 0 only if all pass.
 
 | Suite | Checks |
 |---|---|
-| `syntax.sh` | `bash -n` on all scripts and `guest.env` files; `shellcheck -x` on top-level, `lib/`, `roles/`, `guest/` scripts if `shellcheck` is installed (skipped silently otherwise) |
+| `syntax.sh` | `bash -n` and `shellcheck -x` (if installed) on all scripts, `guest.env`, and test files; `node --check` on `tools/tracker/server.mjs` |
 | `guests.sh` | every `guests/*/guest.env` defines `GUEST_LABEL GUEST_FAMILY OS_VARIANT DESKTOP IMAGE_URL IMAGE_FILE IMAGE_SUMS GUEST_BANNER` |
-| `compose.sh` | for `GUEST` (default `ubuntu`) composes the in-guest script for `ROLE` dev/ai x `WEB` 0/1 and syntax-checks it (`GUEST=fedora bash tests/compose.sh` to pick another) |
-| `tracker.sh` | starts the tracker on a random port, checks `/` returns 200 and `/api/state` has all keys; needs `node` and `curl` |
+| `compose.sh` | composes the in-guest script for every guest (or `GUEST=fedora` to pick one) × `ROLE` dev/ai × `WEB` 0/1, syntax-checks each, and verifies `OMARCHY_*` env forwarding |
+| `unit.sh` | offline unit tests for `config.env` validation/defaults, `lib/common.sh`, `lib/images.sh`, `lib/cloudinit.sh`, and YAML password quoting |
+| `multivm.sh` | offline multi-VM coexistence check verifying distinct `VM_NAME`, `VM_DIR`, `SSH_PORT`, `WEB_PORT`, and `VM_MAC` across 11 configurations |
+| `tracker.sh` | starts the tracker on a random port, checks `/` returns 200, `/api/state` has all keys with all guests verified, and `POST` returns 405; needs `node` and `curl` |
 
-These are static and composition tests. They **do not boot a VM**, so a green run says nothing about whether a guest actually provisions; only Ubuntu `ROLE=ai WEB=1` has been booted by hand. CI (`.github/workflows/ci.yml`) installs shellcheck and runs `bash tests/run.sh` on push and pull request.
+These are static, unit, and composition tests. They **do not boot a VM**; for live `/dev/kvm` validation, use the opt-in `tests/live-multivm.sh` and `tests/live-agent.sh` suites. CI (`.github/workflows/ci.yml`) installs shellcheck and runs `bash tests/run.sh` on push and pull request.
 
 ## Pitfalls
 
