@@ -15,7 +15,7 @@ case "${1:-status}" in
   start)   hv_start ;;
   stop)    hv_stop ;;
   kill)    hv_kill ;;
-  view)    hv_view ;;
+  view)    hv_view "${2:-}" ;;
   ip)      read -r h _ < <(hv_ssh_dest); echo "$h" ;;
   ssh)     shift; user="$ADMIN_USER"
            if [[ "${1:-}" == --agent ]]; then user="$AGENT_USER"; shift; fi
