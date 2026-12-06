@@ -30,12 +30,13 @@ STAGE="$(mktemp -d)"; trap 'rm -rf "$STAGE"' EXIT
   for v in GUEST GUEST_FAMILY ROLE WEB ADMIN_USER AGENT_USER WEB_PASS WEB_PORT_GUEST DESKTOP DESKTOP_ENV DATA_DISK_GB VM_NAME; do
     printf 'export DEVVM_%s=%q\n' "$v" "${!v:-}"
   done
-  for v in OMARCHY_REF OMARCHY_REPO OMARCHY_USER_NAME OMARCHY_USER_EMAIL; do
+  for v in OMARCHY_REF OMARCHY_REPO OMARCHY_USER_NAME OMARCHY_USER_EMAIL DEVVM_GAME_DEV_GODOT DEVVM_GAME_DEV_GODOT_VERSION; do
     [[ -n "${!v:-}" ]] && printf 'export %s=%q\n' "$v" "${!v}"
   done
   cat "$HERE/guest/common.sh"
   [[ -r "$HERE/guests/$GUEST/setup.sh" ]] && cat "$HERE/guests/$GUEST/setup.sh"
   cat "$HERE/roles/$ROLE.sh"
+  for r in $EXTRA_ROLES; do cat "$HERE/roles/$r.sh"; done
   [[ "$WEB" == 1 ]] && cat "$HERE/roles/web.sh"
   echo 'devvm_finish'
 } > "$STAGE/provision-guest.sh"
@@ -46,7 +47,7 @@ users=()
 ci_users() { source "$HERE/lib/cloudinit.sh"; ci_write_user_data "$STAGE" "$SSH_KEY.pub" "$STAGE/provision-guest.sh" "$ADMIN_USER" "${users[@]+"${users[@]}"}"; ci_write_meta_data "$STAGE" "$VM_NAME-$(date +%s)" "$VM_NAME"; }
 ci_users
 
-tracker event provision start "$VM_NAME ($GUEST/$ROLE)"
+tracker event provision start "$VM_NAME ($GUEST/$ROLE${EXTRA_ROLES:+ +$EXTRA_ROLES})"
 hv_create "$STAGE"
 tracker event provision created "$VM_NAME"
 

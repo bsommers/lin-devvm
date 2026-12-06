@@ -16,6 +16,7 @@ Unattended **Linux dev VMs** on a Linux host: rootless KVM via libvirt, vendor c
 ## Roles
 - `ROLE=dev` (default): interactive workstation (`dev` user, sudo, toolchains).
 - `ROLE=ai`: **dedicated AI-coding VM**. Separate unprivileged `agent` user (no sudo, can't read `dev`'s home) runs unattended agents; `dev` is for interactive work. Node + Claude Code, tmux, gh, uv preinstalled; `devvm-agent-run` starts resource-limited agent sessions. `/work` is a persistent data disk, so if the VM gets gummed up, `./vm.sh reset` rebuilds the system disk from the cloud image and keeps `/work`.
+- `EXTRA_ROLES="game-dev"`: extra roles appended after `ROLE` (e.g. `ROLE=dev EXTRA_ROLES=game-dev`). `game-dev` adds a game build/test host: Node 22 LTS in `/usr/local` (sha256-verified), Chrome (Chromium elsewhere), ffmpeg, ImageMagick, Inkscape, Blender, xvfb, Mesa Vulkan; `DEVVM_GAME_DEV_GODOT=1` adds the Godot 4 editor (sha512-verified, `DEVVM_GAME_DEV_GODOT_VERSION`, default 4.7.2). Not yet live-validated.
 - `WEB=1`: also install a browser IDE (code-server) bound to guest loopback with a **plain password** (`WEB_PASS`, default `devvm`). It is reached only through an SSH tunnel: `./vm.sh web` -> `http://127.0.0.1:<WEB_PORT>` (a second instance for `agent` at +1000 in the ai role).
 
 ## Quickstart
@@ -32,7 +33,7 @@ Use the same `GUEST/ROLE/VM_NAME` env for `vm.sh` as for `provision.sh` (VM name
 `start stop kill status wait view ip ssh [--agent] web push pull checkpoint [name] rollback [name] reset list destroy`. `provision.sh --force` recreates everything; `--reset` keeps the data disk.
 
 ## Layout
-`config.env` defaults · `provision.sh`/`vm.sh` · `lib/` (libvirt, cloud-init seed, image cache with sha256/sha512 verification) · `guest/common.sh` (in-guest helpers, state file `/var/lib/devvm-state`) · `guests/<name>/guest.env` (+`setup.sh`) · `roles/{dev,ai,web}.sh` · `tools/` + `.tracker/` (local progress page) · `tests/`.
+`config.env` defaults · `provision.sh`/`vm.sh` · `lib/` (libvirt, cloud-init seed, image cache with sha256/sha512 verification) · `guest/common.sh` (in-guest helpers, state file `/var/lib/devvm-state`) · `guests/<name>/guest.env` (+`setup.sh`) · `roles/{dev,ai,web,game-dev}.sh` · `tools/` + `.tracker/` (local progress page) · `tests/`.
 
 ## Validation status (live boots, `ROLE=ai WEB=1`)
 ubuntu, kubuntu (KDE installed), debian, fedora (SELinux enforcing), arch, rocky, opensuse: reach DONE with SSH, agent/dev isolation, /work disk and loopback-only web IDE. omarchy: provisions as Arch but its own installer refuses cloud images. `ROLE=dev` (ubuntu: dev user with sudo, no agent user, toolchains) and checkpoint/rollback (file written after the checkpoint is gone after rollback) are live-validated. Multi-VM coexistence is verified both offline (`tests/multivm.sh`) and live (`tests/live-multivm.sh`: concurrent `ubuntu/dev` + `debian/ai` with simultaneous SSH, `push`/`pull`, and `vm.sh web` tunnels).
