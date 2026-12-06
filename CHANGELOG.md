@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.1.0 — 2026-12-05
+
+### Added
+- **Extra roles & `game-dev` role:** Added space-separated `EXTRA_ROLES` support in `config.env` and `provision.sh`, plus `roles/game-dev.sh` (Node 22 LTS sha256-verified in `/usr/local`, Chrome/Chromium, `ffmpeg`, ImageMagick, Inkscape, Blender, `xvfb`, Mesa Vulkan, and optional sha512-verified Godot 4 via `DEVVM_GAME_DEV_GODOT=1` / `DEVVM_GAME_DEV_GODOT_VERSION`, default `4.7.2`; live-validated on Ubuntu 24.04, Godot opt-in path untested).
+- **SPICE/QXL display, detached viewer & virtiofs share:** Added `VM_GRAPHICS=spice`, `VM_VIDEO=qxl` (with explicit `VM_RES_X` / `VM_RES_Y` resolution), `./vm.sh view --detach`, optional virtiofs host directory sharing (`VM_SHARE_DIR` / `VM_SHARE_TAG`), and Kubuntu `spice-vdagent` + non-blocking `graphical.target` start (`guests/kubuntu/setup.sh`).
+- **Libvirt offline tests:** Added `tests/libvirt.sh` (7th suite in `tests/run.sh`) testing default VNC/virtio, SPICE/QXL 2560x1440, and virtiofs `virt-install` argument generation with self-contained shims (`qemu-img`, `xorriso`, `virt-install`) for CI runners.
+
+### Validation Summary
+- **Offline:** `bash tests/run.sh` 7/7 suites passing (`syntax`, `guests`, `compose` incl. `extra=game-dev`, `unit`, `libvirt`, `multivm`, `tracker`).
+- **Live KVM:** `game-dev` (`ubuntu`, `ROLE=dev EXTRA_ROLES=game-dev`: Node `v22.23.5`, Chrome `158.0.8127.107`, `ffmpeg 6.1.1`, `ImageMagick 6.9.12-98`, `Inkscape 1.2.2`, `Blender 4.0.2`, `xvfb-run`, `vulkaninfo`), `arch-dev` (`ROLE=dev`, kernel `7.3.6-arch1-2`), and `fedora-dev` (`ROLE=dev`, kernel `7.2.11-300.fc45`, SELinux `Enforcing`), all `guest: DONE` and checkpointed.
+
 ## v1.0.0 — 2026-12-03
 
 Initial public release of `lin-devvm`.

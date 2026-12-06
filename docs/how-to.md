@@ -188,11 +188,12 @@ domains and test results. Edit `.tracker/plan.json` (schema in `tools/tracker/RE
 ## Run the tests
 
 ```bash
-bash tests/run.sh          # all 6 suites; writes .tracker/tests.json; exit 0 iff all pass
+bash tests/run.sh          # all 7 suites; writes .tracker/tests.json; exit 0 iff all pass
 bash tests/syntax.sh       # bash -n + shellcheck on all scripts, plus node --check on tracker
 bash tests/guests.sh       # each guest.env defines the contract variables
-bash tests/compose.sh      # compose provision script for all guests (or GUEST=fedora) x dev/ai x WEB 0/1
+bash tests/compose.sh      # compose provision script for all guests (or GUEST=fedora) x dev/ai x WEB 0/1 + game-dev
 bash tests/unit.sh         # offline unit tests for config.env, lib/*, and YAML quoting
+bash tests/libvirt.sh      # offline libvirt virt-install argv tests (VNC/virtio, SPICE/QXL, virtiofs)
 bash tests/multivm.sh      # offline multi-VM slot/port/MAC collision checks
 bash tests/tracker.sh      # starts the server on a random port, checks /, /api/state, 405
 ```

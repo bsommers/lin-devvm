@@ -2,10 +2,10 @@
 status: COMPLETE
 next: none
 ---
-# Checkpoint (2026-12-03)
+# Checkpoint (2026-12-05)
 **Status:** COMPLETE
 
-Repo https://github.com/bsommers/lin-devvm (public, main, `v1.0.0`).
+Repo https://github.com/bsommers/lin-devvm (public, main, `v1.1.0`).
 Live boot-tested ROLE=ai WEB=1: ubuntu, kubuntu(KDE ok), debian, fedora, arch, rocky, opensuse -> DONE, isolation ok, web IDE loopback-only. omarchy: Arch base OK, Omarchy install.sh blocked by its guard (limine+btrfs).
 Fixes prior round: q35 machine forced (rocky), secure-boot off for arch/omarchy, SELinux bin_t relabel of code-server node (fedora/rocky), EPEL best-effort htop/ripgrep (rocky), sha512 sums (debian).
 Validated 2026-11-25: ROLE=dev (ubuntu) live, checkpoint/rollback, reset confirmation (YES=1 skips). Desktop console password verified live on kubuntu (passwd -S = P; sddm greeter up after first reboot).
@@ -21,6 +21,11 @@ Completed 2026-12-03:
 - Hardened CI & codebase: pinned `.github/workflows/ci.yml` (`actions/checkout` SHA, `persist-credentials: false`, concurrency, timeout); validated inputs/ports/resources in `config.env`; atomic `.part` download + `sha512:`/BSD `SHA512` support in `lib/images.sh`; `chmod 600` on `seed.iso` in `lib/cloudinit.sh`; Node LTS SHA-256 verification and `gpasswd` fix in `roles/ai.sh`; YAML single-quoted `DEVVM_WEB_PASS` in `roles/web.sh`; `YES=1` support for `vm.sh destroy`; tracker `IMAGE_SUMS` verification, SSE overlap/write guards, and `405` on non-GET/HEAD in `tools/tracker/server.mjs`.
 - Expanded offline tests (`tests/run.sh` 6/6 PASS locally and on `om1`): added `tests/unit.sh`, expanded `tests/compose.sh` to all 8 guests, expanded `tests/syntax.sh` to all scripts + `node --check`, and expanded `tests/tracker.sh`.
 - Added `CHANGELOG.md`, updated docs (`README.md`, `docs/running.md`, `docs/how-to.md`, `docs/usermanual/06-tracker-and-tests.md`), tagged & released `v1.0.0`, and synced `om1` to `origin/main` (zero `lin-*` VMs running locally or on `om1`).
+Completed 2026-12-05:
+- `c107c89`: Added SPICE/QXL high-res display (`VM_GRAPHICS`, `VM_VIDEO`, `VM_RES_X`, `VM_RES_Y`), detached `vm.sh view --detach`, virtiofs host share (`VM_SHARE_DIR`, `VM_SHARE_TAG`), Kubuntu `spice-vdagent`, and offline `tests/libvirt.sh` (7th suite in `tests/run.sh`).
+- `8781368`: Added `EXTRA_ROLES` support in `config.env`/`provision.sh` and `roles/game-dev.sh` (live-validated 2026-12-06 on Ubuntu 24.04 `game-dev`: Node `v22.23.5`, Chrome `158.0.8127.107`, `ffmpeg 6.1.1`, `ImageMagick 6.9.12-98`, `Inkscape 1.2.2`, `Blender 4.0.2`, `xvfb-run`, `vulkaninfo`; Godot opt-in untested), plus live-validated `arch-dev` (`7.3.6-arch1-2`) and `fedora-dev` (`7.2.11-300.fc45`, SELinux `Enforcing`).
+- `8ccec2b`: Stubbed `virt-install` in `tests/libvirt.sh` for CI runners (`ubuntu-latest`) and verified under restricted `PATH`.
+- Updated `CHANGELOG.md`, synced docs (`README.md`, `docs/running.md`, `docs/how-to.md`, `docs/usermanual/06-tracker-and-tests.md`), passed `tests/run.sh` (7/7), and pushed `main`.
 
 ## Next steps
-None — `v1.0.0` released and verified.
+None — `main` verified and pushed (`v1.1.0` tag/release optional if desired).
