@@ -28,7 +28,11 @@ while [[ $# -gt 0 ]]; do
 done
 exit 0
 SH
-chmod +x "$TMP/bin/qemu-img" "$TMP/bin/xorriso"
+cat > "$TMP/bin/virt-install" <<'SH'
+#!/usr/bin/env bash
+exit 0
+SH
+chmod +x "$TMP/bin/qemu-img" "$TMP/bin/xorriso" "$TMP/bin/virt-install"
 PATH="$TMP/bin:$PATH"
 
 run_dry_hv() {
