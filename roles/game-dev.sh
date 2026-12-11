@@ -45,7 +45,7 @@ if [[ -n "$narch" ]] && (( nmajor < 22 )); then
     devvm_warn "could not resolve the Node 22 LTS tarball"
   fi
 fi
-/usr/local/bin/node --version >/dev/null 2>&1 || devvm_warn "Node 22 not installed; distro node may be too old for game-factory"
+/usr/local/bin/node --version >/dev/null 2>&1 || devvm_warn "Node 22 not installed; distro node may be older than required"
 unset narch nmajor nbase nsha nfile
 
 if [[ "${DEVVM_GAME_DEV_GODOT:-0}" == 1 ]]; then

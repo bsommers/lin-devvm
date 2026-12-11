@@ -10,21 +10,7 @@ compose_script() {
     export GUEST="$g" ROLE="$role" WEB="$web" EXTRA_ROLES="$extra"
     # shellcheck source=/dev/null
     source "$HERE/config.env" || exit 1
-    {
-      echo '#!/usr/bin/env bash'
-      for v in GUEST GUEST_FAMILY ROLE WEB ADMIN_USER AGENT_USER WEB_PASS WEB_PORT_GUEST DESKTOP DESKTOP_ENV DATA_DISK_GB VM_NAME; do
-        printf 'export DEVVM_%s=%q\n' "$v" "${!v:-}"
-      done
-      for v in OMARCHY_REF OMARCHY_REPO OMARCHY_USER_NAME OMARCHY_USER_EMAIL DEVVM_GAME_DEV_GODOT DEVVM_GAME_DEV_GODOT_VERSION; do
-        [[ -n "${!v:-}" ]] && printf 'export %s=%q\n' "$v" "${!v}"
-      done
-      cat "$HERE/guest/common.sh"
-      [[ -r "$HERE/guests/$GUEST/setup.sh" ]] && cat "$HERE/guests/$GUEST/setup.sh"
-      cat "$HERE/roles/$ROLE.sh"
-      for r in $EXTRA_ROLES; do cat "$HERE/roles/$r.sh"; done
-      [[ "$WEB" == 1 ]] && cat "$HERE/roles/web.sh"
-      echo 'devvm_finish'
-    } > "$out"
+    compose_provision_script > "$out" || exit 1
     bash -n "$out"
   )
 }
@@ -51,22 +37,60 @@ for G in "${target_guests[@]}"; do
   done; done
 done
 
-# Extra roles (game-dev on top of dev) compose and forward their opt-in vars.
-# shellcheck disable=SC2016
-grep -q 'for r in $EXTRA_ROLES' "$HERE/provision.sh" || { echo "FAIL provision.sh does not append EXTRA_ROLES"; rc=1; }
-out="$(mktemp)"
-if DEVVM_GAME_DEV_GODOT=1 compose_script ubuntu dev 0 "$out" game-dev \
-   && grep -q 'game-dev: Node 22 LTS' "$out" && grep -qxF 'export DEVVM_GAME_DEV_GODOT=1' "$out" \
-   && [[ "$(grep -n 'game-dev: build' "$out" | cut -d: -f1)" -gt "$(grep -n '"dev: base tools"' "$out" | cut -d: -f1)" ]]; then
-  echo "ok   ubuntu role=dev extra=game-dev"
-else
-  echo "FAIL ubuntu role=dev extra=game-dev"; rc=1
-fi
-rm -f "$out"
+# Decoupling checks: provision.sh delegates to compose_provision_script; core has zero game-dev/Godot coupling.
+grep -q 'compose_provision_script' "$HERE/provision.sh" || { echo "FAIL provision.sh does not call compose_provision_script"; rc=1; }
+for core_f in "$HERE/provision.sh" "$HERE/config.env" "$HERE/lib/common.sh"; do
+  if grep -qE 'GODOT|GAME_DEV|game-dev' "$core_f"; then
+    echo "FAIL core coupling detected in $core_f"; rc=1
+  fi
+done
 
-# Verify OMARCHY_* env forwarding in both composed output and provision.sh.
+# Generic external role resolution (ROLE_DIRS) + DEVVM_* forwarding + core var protection.
+ext_dir="$(mktemp -d)"
+cat > "$ext_dir/custom-role.sh" <<'EXT'
+devvm_step "custom-role: external marker"
+EXT
+out="$(mktemp)"
+if ROLE_DIRS="$ext_dir" DEVVM_CUSTOM_FLAG=1 DEVVM_CUSTOM_MSG="hello world" DEVVM_ROLE=spoofed \
+   compose_script ubuntu dev 0 "$out" custom-role \
+   && grep -q 'custom-role: external marker' "$out" \
+   && grep -qxF 'export DEVVM_CUSTOM_FLAG=1' "$out" \
+   && grep -qxF 'export DEVVM_CUSTOM_MSG=hello\ world' "$out" \
+   && grep -qxF 'export DEVVM_ROLE=dev' "$out" \
+   && ! grep -qxF 'export DEVVM_ROLE=spoofed' "$out" \
+   && [[ "$(grep -n 'custom-role: external marker' "$out" | cut -d: -f1)" -gt "$(grep -n '"dev: base tools"' "$out" | cut -d: -f1)" ]]; then
+  echo "ok   external role (ROLE_DIRS) + generic DEVVM_* forwarding"
+else
+  echo "FAIL external role (ROLE_DIRS) + generic DEVVM_* forwarding"; rc=1
+fi
+rm -rf "$ext_dir" "$out"
+
+# Built-in extra roles dynamically composed on top of dev (+ generic forwarding for game-dev opt-ins).
+for rf in "$HERE"/roles/*.sh; do
+  rname="$(basename "$rf" .sh)"
+  case "$rname" in dev|ai|web) continue ;; esac
+  out="$(mktemp)"
+  if [[ "$rname" == game-dev ]]; then
+    if DEVVM_GAME_DEV_GODOT=1 DEVVM_GAME_DEV_GODOT_VERSION=4.7.2 compose_script ubuntu dev 0 "$out" "$rname" \
+       && grep -q 'game-dev: Node 22 LTS' "$out" \
+       && grep -qxF 'export DEVVM_GAME_DEV_GODOT=1' "$out" \
+       && grep -qxF 'export DEVVM_GAME_DEV_GODOT_VERSION=4.7.2' "$out" \
+       && [[ "$(grep -n 'game-dev: build' "$out" | cut -d: -f1)" -gt "$(grep -n '"dev: base tools"' "$out" | cut -d: -f1)" ]]; then
+      echo "ok   ubuntu role=dev extra=$rname"
+    else
+      echo "FAIL ubuntu role=dev extra=$rname"; rc=1
+    fi
+  elif compose_script ubuntu dev 0 "$out" "$rname"; then
+    echo "ok   ubuntu role=dev extra=$rname"
+  else
+    echo "FAIL ubuntu role=dev extra=$rname"; rc=1
+  fi
+  rm -f "$out"
+done
+
+# Verify OMARCHY_* env forwarding in both compose_provision_script (lib/common.sh) and composed output.
 for v in OMARCHY_REF OMARCHY_REPO OMARCHY_USER_NAME OMARCHY_USER_EMAIL; do
-  grep -q "$v" "$HERE/provision.sh" || { echo "FAIL provision.sh missing $v"; rc=1; }
+  grep -q "$v" "$HERE/lib/common.sh" || { echo "FAIL lib/common.sh missing $v"; rc=1; }
 done
 out="$(mktemp)"
 if OMARCHY_REF=custom-ref OMARCHY_REPO=https://example.com/omarchy.git \

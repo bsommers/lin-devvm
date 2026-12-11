@@ -142,13 +142,9 @@ Add a row to [running.md](running.md#per-guest-table) and `README.md`.
 
 ## Add a role
 
-1. Write `roles/<name>.sh`. It is concatenated into the root script after `guest/common.sh`, so helpers and
-   `DEVVM_*` variables are available. Start with `devvm_step "<name>: ..."`, call `devvm_mount_work` if
-   you want `/work`, and `unset` temporaries at the end. Use `pkg_install` (fatal) or `pkg_try` (best effort).
-2. Select it with `ROLE=<name>`. Note that `provision.sh` creates the extra agent user, and `config.env`
-   forces `DATA_DISK_GB=20` and larger RAM/vCPU defaults, only for `ROLE=ai`; other roles must set sizes
-   via env or edit `config.env` / `provision.sh`.
-3. Add the role to the `for role in dev ai` loop in `tests/compose.sh`, then `bash tests/run.sh`.
+1. Write `<name>.sh` either in an external directory passed via `ROLE_DIRS=/path/to/roles` (recommended for domain/project roles kept outside `lin-devvm`) or in `roles/<name>.sh`. It is concatenated into the root script after `guest/common.sh`, so helpers and `DEVVM_*` variables are available. Start with `devvm_step "<name>: ..."`, call `devvm_mount_work` if you want `/work`, and `unset` temporaries at the end. Use `pkg_install` (fatal) or `pkg_try` (best effort). Any exported non-core host `DEVVM_*` variable is forwarded automatically into the guest script by `compose_provision_script`.
+2. Select it as a primary role (`ROLE=<name>`) or layer it after a base role (`EXTRA_ROLES=<name>`). Note that `provision.sh` creates the extra agent user, and `config.env` forces `DATA_DISK_GB=20` and larger RAM/vCPU defaults, only for `ROLE=ai`; other roles must set sizes via env or edit `config.env` / `provision.sh`.
+3. `tests/compose.sh` automatically composes built-in extra roles in `roles/*.sh`; for primary roles add them to `for role in dev ai` in `tests/compose.sh`, then run `bash tests/run.sh`.
 
 ## Override the image
 
@@ -191,8 +187,8 @@ domains and test results. Edit `.tracker/plan.json` (schema in `tools/tracker/RE
 bash tests/run.sh          # all 7 suites; writes .tracker/tests.json; exit 0 iff all pass
 bash tests/syntax.sh       # bash -n + shellcheck on all scripts, plus node --check on tracker
 bash tests/guests.sh       # each guest.env defines the contract variables
-bash tests/compose.sh      # compose provision script for all guests (or GUEST=fedora) x dev/ai x WEB 0/1 + game-dev
-bash tests/unit.sh         # offline unit tests for config.env, lib/*, and YAML quoting
+bash tests/compose.sh      # compose provision script for all guests (or GUEST=fedora) x dev/ai x WEB 0/1 + ROLE_DIRS/extra roles/decoupling
+bash tests/unit.sh         # offline unit tests for config.env, resolve_role, lib/common.sh, lib/images.sh, lib/cloudinit.sh, YAML quoting
 bash tests/libvirt.sh      # offline libvirt virt-install argv tests (VNC/virtio, SPICE/QXL, virtiofs)
 bash tests/multivm.sh      # offline multi-VM slot/port/MAC collision checks
 bash tests/tracker.sh      # starts the server on a random port, checks /, /api/state, 405

@@ -24,22 +24,8 @@ mkdir -p "$VM_DIR"; chmod 700 "$VM_DIR"
 STAGE="$(mktemp -d)"; trap 'rm -rf "$STAGE"' EXIT
 [[ -f "$SSH_KEY" ]] || ssh-keygen -q -t ed25519 -N "" -C "lin-devvm" -f "$SSH_KEY"
 
-# Compose the in-guest provision script: env header + guest/common.sh + guest setup + role (+ web IDE).
-{
-  echo '#!/usr/bin/env bash'
-  for v in GUEST GUEST_FAMILY ROLE WEB ADMIN_USER AGENT_USER WEB_PASS WEB_PORT_GUEST DESKTOP DESKTOP_ENV DATA_DISK_GB VM_NAME; do
-    printf 'export DEVVM_%s=%q\n' "$v" "${!v:-}"
-  done
-  for v in OMARCHY_REF OMARCHY_REPO OMARCHY_USER_NAME OMARCHY_USER_EMAIL DEVVM_GAME_DEV_GODOT DEVVM_GAME_DEV_GODOT_VERSION; do
-    [[ -n "${!v:-}" ]] && printf 'export %s=%q\n' "$v" "${!v}"
-  done
-  cat "$HERE/guest/common.sh"
-  [[ -r "$HERE/guests/$GUEST/setup.sh" ]] && cat "$HERE/guests/$GUEST/setup.sh"
-  cat "$HERE/roles/$ROLE.sh"
-  for r in $EXTRA_ROLES; do cat "$HERE/roles/$r.sh"; done
-  [[ "$WEB" == 1 ]] && cat "$HERE/roles/web.sh"
-  echo 'devvm_finish'
-} > "$STAGE/provision-guest.sh"
+# Compose the in-guest provision script: env header + guest/common.sh + guest setup + role (+ extra roles / web IDE).
+compose_provision_script > "$STAGE/provision-guest.sh"
 bash -n "$STAGE/provision-guest.sh"
 
 users=()

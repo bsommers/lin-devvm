@@ -86,8 +86,8 @@ ALL SUITES PASSED
 |---|---|
 | `syntax.sh` | `bash -n` and `shellcheck -x` (if installed) on all scripts, `guest.env`, and test files; `node --check` on `tools/tracker/server.mjs` |
 | `guests.sh` | every `guests/*/guest.env` defines `GUEST_LABEL GUEST_FAMILY OS_VARIANT DESKTOP IMAGE_URL IMAGE_FILE IMAGE_SUMS GUEST_BANNER` |
-| `compose.sh` | composes the in-guest script for every guest (or `GUEST=fedora` to pick one) × `ROLE` dev/ai × `WEB` 0/1 + `EXTRA_ROLES=game-dev`, syntax-checks each, and verifies `OMARCHY_*` env forwarding |
-| `unit.sh` | offline unit tests for `config.env` validation/defaults, `lib/common.sh`, `lib/images.sh`, `lib/cloudinit.sh`, and YAML password quoting |
+| `compose.sh` | composes the in-guest script for every guest (or `GUEST=fedora` to pick one) × `ROLE` dev/ai × `WEB` 0/1, tests `ROLE_DIRS` + generic `DEVVM_*` forwarding, checks built-in extra roles, asserts zero core `game-dev`/Godot coupling, and verifies `OMARCHY_*` env forwarding |
+| `unit.sh` | offline unit tests for `config.env` validation/defaults (incl. `ROLE_DIRS`/`EXTRA_ROLES`), `resolve_role`, `lib/common.sh`, `lib/images.sh`, `lib/cloudinit.sh`, and YAML password quoting |
 | `libvirt.sh` | offline `lib/libvirt.sh` tests verifying `virt-install` args for default VNC/virtio, SPICE/QXL 2560x1440, and virtiofs shares |
 | `multivm.sh` | offline multi-VM coexistence check verifying distinct `VM_NAME`, `VM_DIR`, `SSH_PORT`, `WEB_PORT`, and `VM_MAC` across 11 configurations |
 | `tracker.sh` | starts the tracker on a random port, checks `/` returns 200, `/api/state` has all keys with all guests verified, and `POST` returns 405; needs `node` and `curl` |

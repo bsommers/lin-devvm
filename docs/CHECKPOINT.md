@@ -23,9 +23,15 @@ Completed 2026-12-03:
 - Added `CHANGELOG.md`, updated docs (`README.md`, `docs/running.md`, `docs/how-to.md`, `docs/usermanual/06-tracker-and-tests.md`), tagged & released `v1.0.0`, and synced `om1` to `origin/main` (zero `lin-*` VMs running locally or on `om1`).
 Completed 2026-12-05:
 - `c107c89`: Added SPICE/QXL high-res display (`VM_GRAPHICS`, `VM_VIDEO`, `VM_RES_X`, `VM_RES_Y`), detached `vm.sh view --detach`, virtiofs host share (`VM_SHARE_DIR`, `VM_SHARE_TAG`), Kubuntu `spice-vdagent`, and offline `tests/libvirt.sh` (7th suite in `tests/run.sh`).
-- `8781368`: Added `EXTRA_ROLES` support in `config.env`/`provision.sh` and `roles/game-dev.sh` (live-validated 2026-12-06 on Ubuntu 24.04 `game-dev`: Node `v22.23.5`, Chrome `158.0.8127.107`, `ffmpeg 6.1.1`, `ImageMagick 6.9.12-98`, `Inkscape 1.2.2`, `Blender 4.0.2`, `xvfb-run`, `vulkaninfo`; Godot opt-in untested), plus live-validated `arch-dev` (`7.3.6-arch1-2`) and `fedora-dev` (`7.2.11-300.fc45`, SELinux `Enforcing`).
+- `8781368`: Added `EXTRA_ROLES` support in `config.env`/`provision.sh` and `roles/game-dev.sh` (live-validated 2026-12-06 on Ubuntu 24.04 `game-dev`: Node `v22.23.5`, Chrome `158.0.8127.107`, `ffmpeg 6.1.1`, `ImageMagick 6.9.12-98`, `Inkscape 1.2.2`, `Blender 4.0.2`, `xvfb-run`, `vulkaninfo`; `DEVVM_GAME_DEV_GODOT=1` live-validated 2026-12-10 on `game-dev-godot-test`: Godot `4.7.2.stable.official.ed1daf0bf`, `--headless --version` OK), plus live-validated `arch-dev` (`7.3.6-arch1-2`) and `fedora-dev` (`7.2.11-300.fc45`, SELinux `Enforcing`).
 - `8ccec2b`: Stubbed `virt-install` in `tests/libvirt.sh` for CI runners (`ubuntu-latest`) and verified under restricted `PATH`.
-- Updated `CHANGELOG.md`, synced docs (`README.md`, `docs/running.md`, `docs/how-to.md`, `docs/usermanual/06-tracker-and-tests.md`), passed `tests/run.sh` (7/7), and pushed `main`.
+- Updated `CHANGELOG.md`, synced docs (`README.md`, `docs/running.md`, `docs/how-to.md`, `docs/usermanual/06-tracker-and-tests.md`), passed `tests/run.sh` (7/7), pushed `main`, and tagged/published `v1.1.0`.
+Completed 2026-12-10:
+- Synced `om1` to `v1.1.0` (`2e9ed72`) and verified 7/7 offline suites pass cleanly (`debian-dev` and `ubuntu-dev` untouched).
+- Decoupled core `lin-devvm` from game-dev/Godot: added `ROLE_DIRS`, `resolve_role()`, and `compose_provision_script()` with generic non-core `DEVVM_*` env forwarding in `lib/common.sh`/`config.env`/`provision.sh`, and removed hardcoded `game-factory` text from `roles/game-dev.sh`.
+- Expanded `tests/unit.sh` and `tests/compose.sh` to cover `ROLE_DIRS` precedence/validation, generic `DEVVM_*` forwarding + core var protection, dynamic extra-role composition, and core decoupling assertions (`tests/run.sh` 7/7 PASS).
+- Live-validated opt-in Godot (`GUEST=ubuntu ROLE=dev EXTRA_ROLES=game-dev DEVVM_GAME_DEV_GODOT=1`) on ephemeral `lin-godot-test`: `guest: DONE`, `ldd` all libs found, `godot --version` (`4.7.2.stable.official.ed1daf0bf`), `godot --headless --quit` exit 0, Node `v22.24.0`, Chrome `159.0.8154.58`, then destroyed (`virsh` clean).
+- Synced docs and `CHANGELOG.md` (`## Unreleased`).
 
 ## Next steps
-None — `main` verified and pushed (`v1.1.0` tag/release optional if desired).
+None — `main` verified and pushed; `om1` synced.

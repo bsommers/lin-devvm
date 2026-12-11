@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed & Added
+- **Decoupled role loading & env forwarding:** Added `ROLE_DIRS` (colon-separated external role directories searched before `roles/`) and moved script assembly into shared `resolve_role()` and `compose_provision_script()` helpers in `lib/common.sh`. `compose_provision_script()` generically forwards any non-core exported `DEVVM_*` host variables without overriding core `DEVVM_*` values, removing hardcoded `DEVVM_GAME_DEV_GODOT*` references from `provision.sh` and removing project-specific wording from `roles/game-dev.sh`.
+- **Expanded offline tests:** Extended `tests/unit.sh` and `tests/compose.sh` to cover `ROLE_DIRS` precedence/validation, invalid `EXTRA_ROLES` combinations, generic non-core `DEVVM_*` forwarding with core var protection, dynamic extra-role composition, and assertions verifying zero `game-dev`/Godot coupling in `lib/common.sh`, `config.env`, and `provision.sh`.
+- **Live KVM validation:** Live-validated the opt-in Godot path (`GUEST=ubuntu ROLE=dev EXTRA_ROLES=game-dev DEVVM_GAME_DEV_GODOT=1`) on an ephemeral VM (`lin-godot-test`): sha512 verification passed, `/usr/local/bin/godot` -> `/opt/godot/Godot_v4.7.2-stable_linux.x86_64`, `ldd` found all shared libraries, `godot --version` reported `4.7.2.stable.official.ed1daf0bf`, `godot --headless --quit` exited 0, and Node `v22.24.0` + Chrome `159.0.8154.58` verified before destroying the VM.
+- **Remote sync:** Synced `om1` to `v1.1.0` (`2e9ed72`) and verified 7/7 offline suites pass.
+
 ## v1.1.0 — 2026-12-05
 
 ### Added

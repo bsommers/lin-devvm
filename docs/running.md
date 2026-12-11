@@ -37,7 +37,8 @@ Use the **same** values for `provision.sh` and `vm.sh`.
 |---|---|---|
 | `GUEST` | `ubuntu` | Selects `guests/<GUEST>/guest.env`. Exit 1 if unknown. |
 | `ROLE` | `dev` | Selects `roles/<ROLE>.sh` (`dev` or `ai`; `web` is a file but is used via `WEB`). Exit 1 if missing. |
-| `EXTRA_ROLES` | unset | Space-separated extra roles appended after `ROLE` (e.g. `game-dev`). |
+| `EXTRA_ROLES` | unset | Space-separated extra roles appended after `ROLE` (resolved via `ROLE_DIRS` then `roles/`). |
+| `ROLE_DIRS` | unset | Colon-separated external role directories searched before `roles/`, keeping custom roles decoupled from `lin-devvm`. |
 | `WEB` | `0` | `1` also installs code-server (loopback only; reach with `vm.sh web`). |
 | `VM_NAME` | `lin-$GUEST-$ROLE` | libvirt domain name, guest hostname, source of the port/MAC slot. |
 | `VM_DIR` | `$HOME/vms/$VM_NAME` | Per-VM state directory. |
@@ -62,7 +63,7 @@ Use the **same** values for `provision.sh` and `vm.sh`.
 | `VM_GRAPHICS`, `VM_VIDEO` | `vnc`, `virtio` | Display backend (`vnc` or `spice`) and video model (`virtio`, `qxl`, etc.); `spice` adds `spicevmc`, `qxl` sets 64M RAM/VRAM. |
 | `VM_RES_X`, `VM_RES_Y` | unset | Explicit display resolution (`./model/resolution/@x` and `@y`) when both are set. |
 | `VM_SHARE_DIR`, `VM_SHARE_TAG` | unset, `hostsrc` | Optional virtiofs host directory share (uses `memfd` shared memorybacking). |
-| `DEVVM_GAME_DEV_GODOT`, `DEVVM_GAME_DEV_GODOT_VERSION` | `0`, `4.7.2` | When `EXTRA_ROLES=game-dev`, `1` installs Godot 4 editor (sha512-verified) at `/usr/local/bin/godot`. |
+| `DEVVM_GAME_DEV_GODOT`, `DEVVM_GAME_DEV_GODOT_VERSION` | `0`, `4.7.2` | Role-local options read by `roles/game-dev.sh` and forwarded generically by `compose_provision_script` (along with any non-core `DEVVM_*` var); `1` installs Godot 4 editor (sha512-verified) at `/usr/local/bin/godot`. |
 | `IMAGE_URL`, `IMAGE_FILE`, `IMAGE_SUMS` | per guest | Override the image; `IMAGE_SUMS` is a checksum-file URL or `sha256:<hex>`. |
 | `IMAGE_OFFLINE` | `0` | `1`: never download; use cached image and cached `.sums-*`. |
 | `HV_DRYRUN` | unset | Non-empty: `virt-install` argv is printed instead of executed. |
@@ -206,5 +207,5 @@ matches the fresh checksum, the first provision after that fails and removes the
 
 ## Validation status
 
-Offline (`tests/run.sh`, also CI): 7 suites — syntax + shellcheck + `node --check`, guest contract, script composition across all guests + `extra=game-dev` (including `OMARCHY_*` env forwarding), unit tests (`tests/unit.sh`), libvirt `virt-install` argv tests (`tests/libvirt.sh`), offline multi-VM slot/port/MAC collision check (`tests/multivm.sh`), and tracker smoke test.
-Live (`/dev/kvm`): 7/8 guests (`ubuntu`, `kubuntu`, `debian`, `fedora`, `arch`, `rocky`, `opensuse`) reach `DONE` on `ROLE=ai WEB=1` with SSH, `dev`/`agent` isolation, `/work` disk, and loopback-only web IDE (`omarchy` reaches `DONE` as Arch base; `install.sh` aborts on its `limine` + `btrfs` guard — scope closed as partial/Arch-base-only). Also live-validated: `ROLE=dev` (`ubuntu`), `checkpoint`/`rollback`, `reset` preserving `/work`, Kubuntu console password + SDDM, Debian sha512 verification, `tests/live-multivm.sh` (concurrent `ubuntu/dev` + `debian/ai` provisioning, isolation, `push`/`pull`, and simultaneous `vm.sh web` tunnels, verified both locally and on `om1` Omarchy 4.5.0 / Arch host), and `tests/live-agent.sh` (`devvm-agent-run` `systemd-run --user --scope` + fallback paths, and `/etc/devvm/devvm-agent@.service.example` enable/start/hardening properties/disable, verified both locally and on `om1`).
+Offline (`tests/run.sh`, also CI): 7 suites — syntax + shellcheck + `node --check`, guest contract, script composition across all guests + external `ROLE_DIRS`/generic `DEVVM_*`/extra roles + `OMARCHY_*` env forwarding + core decoupling checks, unit tests (`tests/unit.sh`), libvirt `virt-install` argv tests (`tests/libvirt.sh`), offline multi-VM slot/port/MAC collision check (`tests/multivm.sh`), and tracker smoke test.
+Live (`/dev/kvm`): 7/8 guests (`ubuntu`, `kubuntu`, `debian`, `fedora`, `arch`, `rocky`, `opensuse`) reach `DONE` on `ROLE=ai WEB=1` with SSH, `dev`/`agent` isolation, `/work` disk, and loopback-only web IDE (`omarchy` reaches `DONE` as Arch base; `install.sh` aborts on its `limine` + `btrfs` guard — scope closed as partial/Arch-base-only). Also live-validated: `ROLE=dev` (`ubuntu`, `arch`, `fedora` SELinux enforcing), `ROLE=dev EXTRA_ROLES=game-dev` (`ubuntu` + opt-in `DEVVM_GAME_DEV_GODOT=1` Godot `4.7.2.stable` `--version` / `--headless --quit`), `checkpoint`/`rollback`, `reset` preserving `/work`, Kubuntu console password + SDDM, Debian sha512 verification, `tests/live-multivm.sh` (concurrent `ubuntu/dev` + `debian/ai` provisioning, isolation, `push`/`pull`, and simultaneous `vm.sh web` tunnels, verified both locally and on `om1` Omarchy 4.5.0 / Arch host), and `tests/live-agent.sh` (`devvm-agent-run` `systemd-run --user --scope` + fallback paths, and `/etc/devvm/devvm-agent@.service.example` enable/start/hardening properties/disable, verified both locally and on `om1`).

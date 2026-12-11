@@ -19,6 +19,9 @@ bad_cfgs=(
   "EXTRA_ROLES=nope"
   "EXTRA_ROLES=../x"
   "EXTRA_ROLES=web"
+  "EXTRA_ROLES=game-dev nope"
+  "EXTRA_ROLES=game-dev web"
+  $'ROLE_DIRS=a\nb'
   "VM_NAME=bad;name"
   "ADMIN_USER=1bad"
   "AGENT_USER=BadUser"
@@ -41,11 +44,30 @@ assert_eq "$ai_vals" "20|12288|6" "ROLE=ai defaults"
 # shellcheck disable=SC2016
 dev_vals="$(env -i PATH="$PATH" HOME="$HOME" GUEST=ubuntu ROLE=dev bash -c 'source "$1/config.env"; printf "%s|%s|%s\n" "$DATA_DISK_GB" "$VM_RAM_MB" "$VM_VCPUS"' _ "$ROOT")"
 assert_eq "$dev_vals" "0|8192|4" "ROLE=dev defaults"
+
+# Built-in + external ROLE_DIRS / EXTRA_ROLES validation
+env -i PATH="$PATH" HOME="$HOME" GUEST=ubuntu ROLE=dev EXTRA_ROLES=game-dev bash -c "source '$ROOT/config.env'" >/dev/null
+mkdir -p "$TMP/ext1" "$TMP/ext2"
+printf '# ext2\n' > "$TMP/ext2/custom-extra.sh"
+printf '# ext1\n' > "$TMP/ext1/custom-extra.sh"
+printf '# ext1-dev\n' > "$TMP/ext1/dev.sh"
+env -i PATH="$PATH" HOME="$HOME" GUEST=ubuntu ROLE=dev EXTRA_ROLES=custom-extra ROLE_DIRS="$TMP/ext1:$TMP/ext2" bash -c "source '$ROOT/config.env'" >/dev/null
+if env -i PATH="$PATH" HOME="$HOME" GUEST=ubuntu ROLE=dev EXTRA_ROLES=../escape ROLE_DIRS="$TMP/ext1" bash -c "source '$ROOT/config.env'" >/dev/null 2>&1; then
+  fail "config.env accepted path traversal in EXTRA_ROLES with ROLE_DIRS"
+fi
 echo "ok   config.env validation & defaults"
 
 # 2. lib/common.sh
 # shellcheck source=/dev/null
 source "$ROOT/lib/common.sh"
+# shellcheck disable=SC2034
+HERE="$ROOT"
+assert_eq "$(ROLE_DIRS="$TMP/ext1:$TMP/ext2" resolve_role custom-extra)" "$TMP/ext1/custom-extra.sh" "resolve_role first ROLE_DIRS wins"
+assert_eq "$(ROLE_DIRS="$TMP/ext1:$TMP/ext2" resolve_role dev)" "$TMP/ext1/dev.sh" "resolve_role ROLE_DIRS overrides built-in"
+assert_eq "$(ROLE_DIRS="$TMP/ext2" resolve_role dev)" "$ROOT/roles/dev.sh" "resolve_role falls back to roles/"
+if ROLE_DIRS="$TMP/ext1" resolve_role ../dev >/dev/null 2>&1; then
+  fail "resolve_role accepted path traversal"
+fi
 assert_eq "$(esc 'a&b|c\d')" 'a\&b\|c\\d' "esc()"
 s1="$(vm_slot lin-ubuntu-ai)"; s2="$(vm_slot lin-ubuntu-ai)"
 assert_eq "$s1" "$s2" "vm_slot deterministic"
