@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Smoke test for the tracker server.
 set -euo pipefail
+unset http_proxy https_proxy all_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PORT=$((20000 + RANDOM % 20000))
 TRACKER_PORT=$PORT TRACKER_ROOT="$ROOT" node "$ROOT/tools/tracker/server.mjs" >/dev/null 2>&1 &
