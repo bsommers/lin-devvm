@@ -2,10 +2,10 @@
 status: COMPLETE
 next: none
 ---
-# Checkpoint (2026-12-05)
+# Checkpoint (2026-12-16)
 **Status:** COMPLETE
 
-Repo https://github.com/bsommers/lin-devvm (public, main, `v1.1.0`).
+Repo https://github.com/bsommers/lin-devvm (public, main, `v1.2.0`).
 Live boot-tested ROLE=ai WEB=1: ubuntu, kubuntu(KDE ok), debian, fedora, arch, rocky, opensuse -> DONE, isolation ok, web IDE loopback-only. omarchy: Arch base OK, Omarchy install.sh blocked by its guard (limine+btrfs).
 Fixes prior round: q35 machine forced (rocky), secure-boot off for arch/omarchy, SELinux bin_t relabel of code-server node (fedora/rocky), EPEL best-effort htop/ripgrep (rocky), sha512 sums (debian).
 Validated 2026-11-25: ROLE=dev (ubuntu) live, checkpoint/rollback, reset confirmation (YES=1 skips). Desktop console password verified live on kubuntu (passwd -S = P; sddm greeter up after first reboot).
@@ -32,6 +32,9 @@ Completed 2026-12-10:
 - Expanded `tests/unit.sh` and `tests/compose.sh` to cover `ROLE_DIRS` precedence/validation, generic `DEVVM_*` forwarding + core var protection, dynamic extra-role composition, and core decoupling assertions (`tests/run.sh` 7/7 PASS).
 - Live-validated opt-in Godot (`GUEST=ubuntu ROLE=dev EXTRA_ROLES=game-dev DEVVM_GAME_DEV_GODOT=1`) on ephemeral `lin-godot-test`: `guest: DONE`, `ldd` all libs found, `godot --version` (`4.7.2.stable.official.ed1daf0bf`), `godot --headless --quit` exit 0, Node `v22.24.0`, Chrome `159.0.8154.58`, then destroyed (`virsh` clean).
 - Synced docs and `CHANGELOG.md` (`## Unreleased`).
+Completed 2026-12-16:
+- Fixed `tests/tracker.sh` proxy leakage (`unset http_proxy https_proxy all_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY`) so loopback `curl` checks pass with host `http_proxy` set, and refreshed `.tracker/tests.json` (`7/7` passing).
+- Promoted `CHANGELOG.md` `## Unreleased` to `## v1.2.0 — 2026-12-16`, tagged `v1.2.0`, and pushed `main` + `v1.2.0` to `origin` after `bash tests/run.sh` (`7/7`).
 
 ## Next steps
-None — `main` verified and pushed; `om1` synced.
+None — `main` and `v1.2.0` verified and pushed to `origin` (publish GitHub release / sync `om1` if desired).
